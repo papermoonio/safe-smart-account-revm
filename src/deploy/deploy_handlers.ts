@@ -1,5 +1,6 @@
 import { DeployFunction } from "hardhat-deploy/types";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { shouldUseDeterministicDeployment } from "../utils/deployment";
 
 const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     const { deployer: deployerAccount } = await hre.getNamedAccounts();
@@ -8,21 +9,21 @@ const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
         from: deployerAccount,
         args: [],
         log: true,
-        deterministicDeployment: true,
+        deterministicDeployment: await shouldUseDeterministicDeployment(hre),
     });
 
     await hre.deployments.deploy("CompatibilityFallbackHandler", {
         from: deployerAccount,
         args: [],
         log: true,
-        deterministicDeployment: true,
+        deterministicDeployment: await shouldUseDeterministicDeployment(hre),
     });
 
     await hre.deployments.deploy("ExtensibleFallbackHandler", {
         from: deployerAccount,
         args: [],
         log: true,
-        deterministicDeployment: true,
+        deterministicDeployment: await shouldUseDeterministicDeployment(hre),
     });
 };
 

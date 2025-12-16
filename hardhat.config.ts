@@ -7,9 +7,9 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { getSingletonFactoryInfo } from "@safe-global/safe-singleton-factory";
 
-import "./src/tasks/local_verify";
-import "./src/tasks/deploy_contracts";
-import "./src/tasks/show_codesize";
+import "./dist/src/tasks/local_verify.js";
+import "./dist/src/tasks/deploy_contracts.js";
+import "./dist/src/tasks/show_codesize.js";
 
 const argv = yargs(hideBin(process.argv))
     .option("network", {
@@ -50,8 +50,24 @@ if (PK) {
 }
 const soliditySettings = SOLIDITY_SETTINGS ? JSON.parse(SOLIDITY_SETTINGS) : undefined;
 
-const deterministicDeployment = (network: string): DeterministicDeploymentInfo => {
-    const info = getSingletonFactoryInfo(parseInt(network));
+/**
+ * Deterministic deployment configuration
+ *
+ * For local network (chainId 420420420), deterministic deployment is disabled
+ * because the nonce changes with each test run, making pre-signed transactions invalid.
+ *
+ * Contracts will be deployed using regular CREATE instead of CREATE2 on local network.
+ */
+const deterministicDeployment = (network: string): DeterministicDeploymentInfo | undefined => {
+    const chainId = parseInt(network);
+
+    // Disable deterministic deployment for local network
+    if (chainId === 420420420) {
+        console.log(`ℹ️  Local network detected - using regular deployment (not deterministic)`);
+        return undefined;
+    }
+
+    const info = getSingletonFactoryInfo(chainId);
     if (!info) {
         throw new Error(
             `Safe factory not found for network ${network}. You can request a new deployment at https://github.com/safe-global/safe-singleton-factory.`,
@@ -88,6 +104,18 @@ const userConfig: HardhatUserConfig = {
             blockGasLimit: 100000000,
             gas: 100000000,
             chainId: Number(HARDHAT_CHAIN_ID ?? 31337),
+        },
+        local: {
+            url: "http://localhost:8545",
+            accounts: [
+                "0x5fb92d6e98884f76de468fa3f6278f8807c48bebc13595d45af5bdc4da702133",
+                "0x8075991ce870b93a8870eca0c0f91913d12f47948ca0fd25b49c6fa7cdbeee8b",
+                "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e",
+                "0x4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356",
+                "0xdbda1821b80551c9d65939329250298aa3472ba22feea921c0cf5d620ea67b97",
+                "0x2a871d0798f97d79848a013d4936a73bf4cc922c825d33c1cf7073dff6d409c6",
+            ],
+            allowUnlimitedContractSize: true,
         },
         mainnet: {
             ...sharedNetworkConfig,

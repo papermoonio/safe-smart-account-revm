@@ -76,3 +76,67 @@ export const getContractStorageLayout = async (hre: HardhatRuntimeEnvironment, s
 
     return stateVariables;
 };
+
+/**
+ * ==========================================
+ * Storage Value Format Helpers
+ * ==========================================
+ *
+ * 用于处理不同 EVM 实现的 getStorage() 返回格式差异:
+ * - hardhat EVM: 空槽返回 '0x0000...000' (32字节零值)
+ * - revm: 空槽返回 '0x' (空字符串)
+ */
+
+import { expect } from "chai";
+
+/**
+ * 规范化存储值格式
+ * 将 '0x' 转换为 '0x0000...000',其他值保持不变
+ */
+export function normalizeStorageValue(value: string): string {
+    // 如果是空值 '0x',转换为 32 字节零值
+    if (value === "0x" || value === "0x0") {
+        return "0x" + "0".repeat(64);
+    }
+
+    // 如果长度不足 66 (0x + 64个字符),补零
+    if (value.length < 66) {
+        const hexPart = value.slice(2); // 移除 '0x'
+        return "0x" + hexPart.padStart(64, "0");
+    }
+
+    return value;
+}
+
+/**
+ * 检查存储值是否为空 (零值)
+ * 兼容 '0x' 和 '0x0000...000' 两种格式
+ */
+export function isEmptyStorage(value: string): boolean {
+    const normalized = normalizeStorageValue(value);
+    const zeroValue = "0x" + "0".repeat(64);
+    return normalized === zeroValue;
+}
+
+/**
+ * 断言存储值为空
+ */
+export function expectEmptyStorage(value: string, message?: string) {
+    const msg = message || `Expected storage to be empty, but got: ${value}`;
+    expect(isEmptyStorage(value), msg).to.be.true;
+}
+
+/**
+ * 断言存储值相等
+ * 自动处理格式差异
+ */
+export function expectStorageEqual(actual: string, expected: string, message?: string) {
+    const normalizedActual = normalizeStorageValue(actual);
+    const normalizedExpected = normalizeStorageValue(expected);
+
+    const msg =
+        message ||
+        `Expected storage values to be equal:\n  actual: ${normalizedActual}\n  expected: ${normalizedExpected}`;
+
+    expect(normalizedActual, msg).to.equal(normalizedExpected);
+}

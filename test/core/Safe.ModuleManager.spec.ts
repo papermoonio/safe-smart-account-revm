@@ -4,6 +4,7 @@ import { AddressZero } from "@ethersproject/constants";
 import { getSafe, getMock } from "../utils/setup";
 import { executeContractCallWithSigners } from "../../src/utils/execution";
 import { AddressOne } from "../../src/utils/constants";
+import { normalizeStorageValue } from "../utils/storage";
 
 describe("ModuleManager", () => {
     const MODULE_GUARD_STORAGE_SLOT = ethers.keccak256(ethers.toUtf8Bytes("module_manager.module_guard.address"));
@@ -652,7 +653,8 @@ describe("ModuleManager", () => {
                 .withArgs(AddressZero);
 
             // Check module guard
-            await expect(await hre.ethers.provider.getStorage(await safe.getAddress(), MODULE_GUARD_STORAGE_SLOT)).to.be.eq(
+            const moduleGuardValue = await hre.ethers.provider.getStorage(await safe.getAddress(), MODULE_GUARD_STORAGE_SLOT);
+            expect(normalizeStorageValue(moduleGuardValue)).to.be.eq(
                 "0x" + "".padStart(64, "0"),
             );
 

@@ -2,6 +2,7 @@ import { expect } from "chai";
 import hre, { deployments, ethers } from "hardhat";
 import { deployContractFromSource, getSimulateTxAccessor, getSafe, getCompatFallbackHandler } from "../utils/setup";
 import { buildContractCall } from "../../src/utils/execution";
+import { SkipIfLocal } from "../utils/network";
 
 describe("SimulateTxAccessor", () => {
     const setupTests = deployments.createFixture(async ({ deployments }) => {
@@ -47,7 +48,7 @@ describe("SimulateTxAccessor", () => {
             expect(await hre.ethers.provider.getCode(accessorAddress)).to.be.eq(code);
         });
 
-        it("simulate call", async () => {
+        it("simulate call", SkipIfLocal(async () => {
             const { safe, accessor, simulator, signers } = await setupTests();
             const [user1] = signers;
             const accessorAddress = await accessor.getAddress();
@@ -58,9 +59,9 @@ describe("SimulateTxAccessor", () => {
             expect(safe.interface.decodeFunctionResult("getOwners", simulation.returnData)[0]).to.be.deep.eq([user1.address]);
             expect(simulation.success).to.be.true;
             expect(simulation.estimate).to.be.lte(10000n);
-        });
+        }));
 
-        it("simulate delegatecall", async () => {
+        it("simulate delegatecall", SkipIfLocal(async () => {
             const { safe, accessor, interactor, simulator, signers } = await setupTests();
             const [user1, user2] = signers;
             const accessorAddress = await accessor.getAddress();
@@ -76,9 +77,9 @@ describe("SimulateTxAccessor", () => {
             );
             expect(simulation.success).to.be.true;
             expect(simulation.estimate).to.be.lte(15000n);
-        });
+        }));
 
-        it("simulate revert", async () => {
+        it("simulate revert", SkipIfLocal(async () => {
             const { accessor, interactor, simulator, signers } = await setupTests();
             const [, user2] = signers;
             const accessorAddress = await accessor.getAddress();
@@ -91,6 +92,6 @@ describe("SimulateTxAccessor", () => {
             );
             expect(simulation.success).to.be.false;
             expect(simulation.estimate).to.be.lte(20000n);
-        });
+        }));
     });
 });

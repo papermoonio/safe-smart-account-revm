@@ -5,6 +5,7 @@ import { AddressOne } from "../../src/utils/constants";
 import { buildSafeTransaction, executeContractCallWithSigners, executeTxWithSigners, MetaTransaction } from "../../src/utils/execution";
 import { buildMultiSendSafeTx } from "../../src/utils/multisend";
 import { MockContract, MultiSend, Safe } from "../../typechain-types";
+import { expectStorageEqual } from "../utils/storage";
 
 interface TestSetup {
     migratedSafe: Safe;
@@ -124,9 +125,9 @@ export const verificationTests = (setupTests: () => Promise<TestSetup>) => {
             const migratedSafeAddress = await migratedSafe.getAddress();
             const mockAddress = await mock.getAddress();
             // Check fallback handler
-            expect(
-                await ethers.provider.getStorage(migratedSafeAddress, "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5"),
-            ).to.be.eq("0x" + mockAddress.toLowerCase().slice(2).padStart(64, "0"));
+            const fallbackHandlerSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
+            const fallbackValue = await ethers.provider.getStorage(migratedSafeAddress, fallbackHandlerSlot);
+            expectStorageEqual(fallbackValue, "0x" + mockAddress.toLowerCase().slice(2).padStart(64, "0"));
         });
     });
 };

@@ -1,5 +1,6 @@
 import { DeployFunction } from "hardhat-deploy/types";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { shouldUseDeterministicDeployment } from "../utils/deployment";
 
 const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     const { deployer: deployerAccount } = await hre.getNamedAccounts();
@@ -12,7 +13,7 @@ const deploy: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
         from: deployerAccount,
         args: [Safe.address, SafeL2.address, CompatibilityFallbackHandler.address],
         log: true,
-        deterministicDeployment: true,
+        deterministicDeployment: await shouldUseDeterministicDeployment(hre),
     });
 };
 

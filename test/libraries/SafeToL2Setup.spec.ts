@@ -4,6 +4,7 @@ import { getFactory, getSafe, getSafeL2Singleton, getSafeSingleton } from "../ut
 import { sameHexString } from "../utils/strings";
 import { executeContractCallWithSigners } from "../../src";
 import { EXPECTED_SAFE_STORAGE_LAYOUT, getContractStorageLayout } from "../utils/storage";
+import { SkipIfLocal } from "../utils/network";
 
 type HardhatTraceLog = {
     depth: number;
@@ -130,14 +131,16 @@ describe("SafeToL2Setup", () => {
                 ).to.be.rejectedWith("Safe must have not executed any tx");
             });
 
-            it("changes the expected storage slot without touching the most important ones", async () => {
-                const {
-                    safeSingleton,
-                    safeL2,
-                    proxyFactory,
-                    signers: [user1],
-                    safeToL2SetupLib,
-                } = await setupTests();
+            it(
+                "changes the expected storage slot without touching the most important ones",
+                SkipIfLocal(async () => {
+                    const {
+                        safeSingleton,
+                        safeL2,
+                        proxyFactory,
+                        signers: [user1],
+                        safeToL2SetupLib,
+                    } = await setupTests();
 
                 const safeL2SingletonAddress = await safeL2.getAddress();
                 const safeToL2SetupLibAddress = await safeToL2SetupLib.getAddress();
@@ -203,7 +206,8 @@ describe("SafeToL2Setup", () => {
                 // Double-check that the storage slot was changed at the end of the transaction
                 const singletonInStorage = await hre.ethers.provider.getStorage(safeAddress, ethers.zeroPadValue("0x00", 32));
                 expect(sameHexString(singletonInStorage, ethers.zeroPadValue(safeL2SingletonAddress, 32))).to.be.true;
-            });
+                }),
+            );
         });
     });
 

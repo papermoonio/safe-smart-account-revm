@@ -3,6 +3,8 @@ import hre from "hardhat";
 import { getSafe, getSignMessageLib } from "../utils/setup";
 import { executeContractCallWithSigners, calculateSafeMessageHash } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
+import { expectStorageEqual } from "../utils/storage";
+import { SkipIfLocal } from "../utils/network";
 
 describe("SignMessageLib", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
@@ -43,14 +45,17 @@ describe("SignMessageLib", () => {
             expect(await safe.signedMessages(messageHash)).to.be.eq(1);
         });
 
-        it("can be used only via DELEGATECALL opcode", async () => {
-            const { lib } = await setupTests();
+        it(
+            "can be used only via DELEGATECALL opcode",
+            SkipIfLocal(async () => {
+                const { lib } = await setupTests();
 
-            // ethers v6 throws instead of reverting
-            await expect(lib.signMessage("0xbaddad")).to.be.rejectedWith(
-                "function selector was not recognized and there's no fallback function",
-            );
-        });
+                // ethers v6 throws instead of reverting
+                await expect(lib.signMessage("0xbaddad")).to.be.rejectedWith(
+                    "function selector was not recognized and there's no fallback function",
+                );
+            }),
+        );
 
         it("changes the expected storage slot without touching the most important ones", async () => {
             const {
@@ -77,9 +82,9 @@ describe("SignMessageLib", () => {
             const nonceBeforeSigning = await hre.ethers.provider.getStorage(await safe.getAddress(), 5);
             const msgStorageSlotBeforeSigning = await hre.ethers.provider.getStorage(await safe.getAddress(), expectedStorageSlot);
 
-            expect(nonceBeforeSigning).to.be.eq(`0x${"0".padStart(64, "0")}`);
+            expectStorageEqual(nonceBeforeSigning, `0x${"0".padStart(64, "0")}`);
             expect(await safe.signedMessages(safeInternalMsgHash)).to.be.eq(0);
-            expect(msgStorageSlotBeforeSigning).to.be.eq(`0x${"0".padStart(64, "0")}`);
+            expectStorageEqual(msgStorageSlotBeforeSigning, `0x${"0".padStart(64, "0")}`);
 
             await executeContractCallWithSigners(safe, lib, "signMessage", [eip191MessageHash], [user1, user2], true);
 
@@ -93,8 +98,8 @@ describe("SignMessageLib", () => {
             expect(masterCopyAddressBeforeSigning).to.be.eq(masterCopyAddressAfterSigning);
             expect(thresholdBeforeSigning).to.be.eq(thresholdAfterSigning);
             expect(ownerCountBeforeSigning).to.be.eq(ownerCountAfterSigning);
-            expect(nonceAfterSigning).to.be.eq(`0x${"1".padStart(64, "0")}`);
-            expect(msgStorageSlotAfterSigning).to.be.eq(`0x${"1".padStart(64, "0")}`);
+            expectStorageEqual(nonceAfterSigning, `0x${"1".padStart(64, "0")}`);
+            expectStorageEqual(msgStorageSlotAfterSigning, `0x${"1".padStart(64, "0")}`);
         });
     });
 });

@@ -223,7 +223,8 @@ export const compile = async (source: string) => {
 
 export const deployContractFromSource = async (deployer: Signer, source: string): Promise<ethers.Contract> => {
     const output = await compile(source);
-    const transaction = await deployer.sendTransaction({ data: output.data, gasLimit: 6000000 });
+    // const transaction = await deployer.sendTransaction({ data: output.data, gasLimit: 6000000 });
+    const transaction = await deployer.sendTransaction({ data: output.data });
     const receipt = await transaction.wait();
 
     if (!receipt?.contractAddress) {

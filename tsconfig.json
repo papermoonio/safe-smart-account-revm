@@ -27,6 +27,7 @@
         "./typechain-types/",
         "./benchmark/**/*",
         "./src/deploy/**/*",
+        "./src/tasks/**/*",
         "src/utils/**/*"
     ],
     "files": ["./hardhat.config.ts"]

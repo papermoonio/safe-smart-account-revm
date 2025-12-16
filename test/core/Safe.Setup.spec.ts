@@ -7,6 +7,7 @@ import { calculateSafeDomainSeparator } from "../../src/utils/execution";
 import { AddressOne } from "../../src/utils/constants";
 import { chainId, encodeTransfer } from "../utils/encoding";
 import { getSenderAddressFromContractRunner } from "../utils/contracts";
+import { expectStorageEqual } from "../utils/storage";
 
 describe("Safe", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
@@ -241,13 +242,15 @@ describe("Safe", () => {
             await expect(await template.getOwners()).to.be.deep.eq([user1.address, user2.address, user3.address]);
             await expect(await template.getThreshold()).to.eq(2n);
 
-            await expect(
-                await hre.ethers.provider.getStorage(templateAddress, "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5"),
-            ).to.be.eq("0x" + "1".padStart(64, "0"));
+            // Check fallback handler slot
+            const fallbackHandlerSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
+            const fallbackValue = await hre.ethers.provider.getStorage(templateAddress, fallbackHandlerSlot);
+            expectStorageEqual(fallbackValue, "0x" + "1".padStart(64, "0"));
 
-            await expect(
-                await hre.ethers.provider.getStorage(templateAddress, "0x4242424242424242424242424242424242424242424242424242424242424242"),
-            ).to.be.eq("0x" + "42baddad".padEnd(64, "0"));
+            // Check storage setter slot
+            const storageSlot = "0x4242424242424242424242424242424242424242424242424242424242424242";
+            const storageValue = await hre.ethers.provider.getStorage(templateAddress, storageSlot);
+            expectStorageEqual(storageValue, "0x" + "42baddad".padEnd(64, "0"));
         });
 
         it("should fail if sub initializer fails", async () => {

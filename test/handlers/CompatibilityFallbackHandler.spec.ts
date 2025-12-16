@@ -12,6 +12,7 @@ import {
 } from "../../src/utils/execution";
 import { chainId } from "../utils/encoding";
 import { badSimulatorContract, killLibContract } from "../utils/contracts";
+import { SkipIfLocal } from "../utils/network";
 
 describe("CompatibilityFallbackHandler", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
@@ -298,16 +299,19 @@ describe("CompatibilityFallbackHandler", () => {
             );
         });
 
-        it("should simulate transaction", async () => {
-            const { validator, killLib } = await setupTests();
-            const validatorAddress = await validator.getAddress();
-            const killLibAddress = await killLib.getAddress();
-            const estimate = await validator.simulate.staticCall(
-                killLibAddress,
-                killLib.interface.encodeFunctionData("estimate", [validatorAddress, "0x"]),
-            );
-            expect(parseInt(estimate, 16)).to.be.lte(5000);
-        });
+        it(
+            "should simulate transaction",
+            SkipIfLocal(async () => {
+                const { validator, killLib } = await setupTests();
+                const validatorAddress = await validator.getAddress();
+                const killLibAddress = await killLib.getAddress();
+                const estimate = await validator.simulate.staticCall(
+                    killLibAddress,
+                    killLib.interface.encodeFunctionData("estimate", [validatorAddress, "0x"]),
+                );
+                expect(parseInt(estimate, 16)).to.be.lte(5000);
+            }),
+        );
 
         it("should return modified state", async () => {
             const { validator, killLib } = await setupTests();

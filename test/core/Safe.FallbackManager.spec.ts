@@ -3,6 +3,7 @@ import hre, { deployments, ethers } from "hardhat";
 import { AddressZero } from "@ethersproject/constants";
 import { defaultTokenCallbackHandlerDeployment, deployContractFromSource, getSafeTemplate, getTokenCallbackHandler } from "../utils/setup";
 import { executeContractCallWithSigners } from "../../src/utils/execution";
+import { expectEmptyStorage, expectStorageEqual } from "../utils/storage";
 
 describe("FallbackManager", () => {
     const setupWithTemplate = deployments.createFixture(async ({ deployments }) => {
@@ -33,24 +34,23 @@ describe("FallbackManager", () => {
             const handler = await defaultTokenCallbackHandlerDeployment();
             const [user1, user2] = signers;
 
-            // Check fallback handler
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
-                ),
-            ).to.be.eq("0x" + "".padStart(64, "0"));
+            // Check fallback handler (兼容 revm 返回 '0x')
+            const fallbackSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
+            const initialFallback = await hre.ethers.provider.getStorage(
+                await safe.getAddress(),
+                fallbackSlot,
+            );
+            expectEmptyStorage(initialFallback);
 
             // Setup Safe
             await safe.setup([user1.address, user2.address], 1, AddressZero, "0x", handler.address, AddressZero, 0, AddressZero);
 
-            // Check fallback handler
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
-                ),
-            ).to.be.eq("0x" + handler.address.toLowerCase().slice(2).padStart(64, "0"));
+            // Check fallback handler after setup
+            const setFallback = await hre.ethers.provider.getStorage(
+                await safe.getAddress(),
+                fallbackSlot,
+            );
+            expectStorageEqual(setFallback, "0x" + handler.address.toLowerCase().slice(2).padStart(64, "0"));
         });
 
         it("is correctly set", async () => {
@@ -58,28 +58,27 @@ describe("FallbackManager", () => {
             const handler = await defaultTokenCallbackHandlerDeployment();
             const [user1, user2] = signers;
 
-            // Setup Safe
+            // Setup Safe without fallback handler
             await safe.setup([user1.address, user2.address], 1, AddressZero, "0x", AddressZero, AddressZero, 0, AddressZero);
 
-            // Check fallback handler
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
-                ),
-            ).to.be.eq("0x" + "".padStart(64, "0"));
+            // Check fallback handler (应该为空)
+            const fallbackSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
+            const initialFallback = await hre.ethers.provider.getStorage(
+                await safe.getAddress(),
+                fallbackSlot,
+            );
+            expectEmptyStorage(initialFallback);
 
             await expect(executeContractCallWithSigners(safe, safe, "setFallbackHandler", [handler.address], [user1]))
                 .to.emit(safe, "ChangedFallbackHandler")
                 .withArgs(handler.address);
 
-            // Check fallback handler
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
-                ),
-            ).to.be.eq("0x" + handler.address.toLowerCase().slice(2).padStart(64, "0"));
+            // Check fallback handler after setting
+            const setFallback = await hre.ethers.provider.getStorage(
+                await safe.getAddress(),
+                fallbackSlot,
+            );
+            expectStorageEqual(setFallback, "0x" + handler.address.toLowerCase().slice(2).padStart(64, "0"));
         });
 
         it("emits event when is set", async () => {

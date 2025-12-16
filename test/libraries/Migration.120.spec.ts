@@ -4,6 +4,7 @@ import { AddressZero } from "@ethersproject/constants";
 import { getSafe, getSafeSingleton, migrationContractFactory } from "../utils/setup";
 import deploymentData from "../json/safeDeployment.json";
 import { executeContractCallWithSigners } from "../../src/utils/execution";
+import { normalizeStorageValue } from "../utils/storage";
 
 describe("Migration 1.2.0", () => {
     const MigratedInterface = new ethers.Interface([
@@ -56,7 +57,8 @@ describe("Migration 1.2.0", () => {
             // The emit matcher checks the address, which is the Safe as delegatecall is used
             const migrationSafe = migration.attach(safeAddress);
 
-            await expect(await ethers.provider.getStorage(safeAddress, "0x" + "".padEnd(62, "0") + "06")).to.be.eq(
+            const deprecatedSlot = await ethers.provider.getStorage(safeAddress, "0x" + "".padEnd(62, "0") + "06");
+            expect(normalizeStorageValue(deprecatedSlot)).to.be.eq(
                 "0x" + "".padEnd(64, "0"),
             );
 

@@ -10,6 +10,7 @@ import {
     safeApproveHash,
 } from "../../src/utils/execution";
 import { buildMultiSendSafeTx, encodeMultiSend } from "../../src/utils/multisend";
+import { expectEmptyStorage, expectStorageEqual } from "../utils/storage";
 
 describe("MultiSend", () => {
     const setupTests = hre.deployments.createFixture(async ({ deployments }) => {
@@ -174,18 +175,14 @@ describe("MultiSend", () => {
                 "ExecutionSuccess",
             );
 
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "".padEnd(64, "0"));
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    storageSetterAddress,
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "baddad".padEnd(64, "0"));
+            // Check Safe storage (should be empty for call)
+            const storageSlot = "0x4242424242424242424242424242424242424242424242424242424242424242";
+            const safeStorage = await hre.ethers.provider.getStorage(await safe.getAddress(), storageSlot);
+            expectEmptyStorage(safeStorage);
+
+            // Check storageSetter storage (should have baddad)
+            const setterStorage = await hre.ethers.provider.getStorage(storageSetterAddress, storageSlot);
+            expectStorageEqual(setterStorage, "0x" + "baddad".padEnd(64, "0"));
         });
 
         it("can execute contract delegatecalls", async () => {
@@ -204,18 +201,14 @@ describe("MultiSend", () => {
                 "ExecutionSuccess",
             );
 
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "baddad".padEnd(64, "0"));
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    storageSetterAddress,
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "".padEnd(64, "0"));
+            // Check Safe storage (should have baddad for delegatecall)
+            const storageSlot = "0x4242424242424242424242424242424242424242424242424242424242424242";
+            const safeStorage = await hre.ethers.provider.getStorage(await safe.getAddress(), storageSlot);
+            expectStorageEqual(safeStorage, "0x" + "baddad".padEnd(64, "0"));
+
+            // Check storageSetter storage (should be empty for delegatecall)
+            const setterStorage = await hre.ethers.provider.getStorage(storageSetterAddress, storageSlot);
+            expectEmptyStorage(setterStorage);
         });
 
         it("can execute all calls in combination", async () => {
@@ -244,18 +237,15 @@ describe("MultiSend", () => {
 
             await expect(await hre.ethers.provider.getBalance(await safe.getAddress())).to.eq(ethers.parseEther("0"));
             await expect(await hre.ethers.provider.getBalance(user2.address)).to.eq(userBalance + ethers.parseEther("1"));
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    await safe.getAddress(),
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "baddad".padEnd(64, "0"));
-            await expect(
-                await hre.ethers.provider.getStorage(
-                    storageSetterAddress,
-                    "0x4242424242424242424242424242424242424242424242424242424242424242",
-                ),
-            ).to.be.eq("0x" + "baddad".padEnd(64, "0"));
+
+            // Check Safe storage (should have baddad from delegatecall)
+            const storageSlot = "0x4242424242424242424242424242424242424242424242424242424242424242";
+            const safeStorage = await hre.ethers.provider.getStorage(await safe.getAddress(), storageSlot);
+            expectStorageEqual(safeStorage, "0x" + "baddad".padEnd(64, "0"));
+
+            // Check storageSetter storage (should have baddad from call)
+            const setterStorage = await hre.ethers.provider.getStorage(storageSetterAddress, storageSlot);
+            expectStorageEqual(setterStorage, "0x" + "baddad".padEnd(64, "0"));
         });
 
         it("can bubble up revert message on call", async () => {
